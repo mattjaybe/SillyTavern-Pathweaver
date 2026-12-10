@@ -42,7 +42,7 @@
 <td width="50%">
 
 ### 🎯 Smart Generation
-- **Context-Aware**: Analyzes 2-10 messages for coherent suggestions
+- **Context-Aware**: Analyzes 1-20 messages for coherent suggestions
 - **Director Mode**: Single Scene or Story Beats for precise control
 - **Surprise Me**: Adds a hidden suggestion that triggers later in the story/roleplay
 - **Premise**: Turn a concept or a handful of tags into long-running story premises and pin one to the chat

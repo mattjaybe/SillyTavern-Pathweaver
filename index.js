@@ -675,7 +675,7 @@ OUTPUT FORMAT: exactly one line and nothing else:
         const visibleChat = chat.filter(msg => msg && !msg.is_system && typeof msg.mes === 'string' && msg.mes.trim());
         if (visibleChat.length === 0) return null;
 
-        const depth = Math.max(2, Math.min(20, Number(settings.context_depth) || 8));
+        const depth = Math.max(1, Math.min(20, Number(settings.context_depth) || 8));
         const recentMessages = visibleChat.slice(-depth);
 
         const history = recentMessages
@@ -2512,6 +2512,7 @@ OUTPUT FORMAT: exactly one line and nothing else:
                                 <span class="pw_setting_label"><i class="fa-solid fa-layer-group"></i> Context depth</span>
                                 <div class="pw_setting_control">
                                     <select id="pw_sm_context" class="pw_select text_pole">
+                                        <option value="1" ${settings.context_depth == 1 ? 'selected' : ''}>1 message</option>
                                         <option value="2" ${settings.context_depth == 2 ? 'selected' : ''}>2 messages</option>
                                         <option value="4" ${settings.context_depth == 4 ? 'selected' : ''}>4 messages</option>
                                         <option value="6" ${settings.context_depth == 6 ? 'selected' : ''}>6 messages</option>
