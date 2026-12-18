@@ -1,0 +1,2 @@
+STYLE: Slice of Life
+Suggest small, grounded, everyday moments that grow from where the characters are right now: a shared meal or chore, an errand, a quiet conversation, a running joke, a habit or routine, a minor mishap, or a small kindness. Keep the stakes personal and low, and let warmth, humor, and character come through ordinary details (the food, the weather, the room, what someone is wearing or doing with their hands). Favor moments that deepen the relationship or reveal something about a character over big plot turns, and keep the pacing unhurried and cozy.

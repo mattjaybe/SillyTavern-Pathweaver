@@ -3766,6 +3766,7 @@ details[open] .pw_surprise_queue_chevron {
     box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
 }
 
+.pw_story_menu_header,
 .pw_explicit_menu_header,
 .pw_timeskip_menu_header {
     display: flex;
@@ -3781,6 +3782,21 @@ details[open] .pw_surprise_queue_chevron {
 
 .pw_explicit_menu_header {
     color: #ff6b6b;
+}
+
+/* Story dropdown (Context-Aware, Plot Twist, New Character) */
+.pw_story_menu_header {
+    color: var(--pw-accent);
+}
+
+.pw_story_item i {
+    color: var(--pw-accent);
+}
+
+.pw_story_btn:hover,
+.pw_story_btn.active {
+    border-color: var(--pw-accent);
+    box-shadow: 0 0 10px var(--pw-accent-glow);
 }
 
 .pw_explicit_item i {
@@ -3967,33 +3983,122 @@ details[open] .pw_surprise_queue_chevron {
     box-shadow: 0 0 10px var(--pw-premise-glow);
 }
 
-.pw_premise_label {
-    display: block;
-    font-size: 0.85rem;
+/* The Premise popup reuses the Director popup's building blocks
+   (mode cards, numbered input group, big generate button) in its own colour. */
+#pw_premise_modal {
+    --pw-director-color: var(--pw-premise-color);
+    --pw-director-glow: var(--pw-premise-glow);
+}
+
+#pw_premise_modal .pw_mode_option.active {
+    background: color-mix(in srgb, var(--pw-premise-color) 10%, transparent);
+    box-shadow: 0 0 12px var(--pw-premise-glow);
+}
+
+.pw_modal_title .pw_premise_title_icon {
+    color: var(--pw-premise-color);
+    filter: drop-shadow(0 0 6px var(--pw-premise-glow));
+    animation: pw_premise_glow 3s ease-in-out infinite;
+}
+
+@keyframes pw_premise_glow {
+    0%,
+    100% {
+        filter: drop-shadow(0 0 3px var(--pw-premise-glow));
+    }
+
+    50% {
+        filter: drop-shadow(0 0 10px var(--pw-premise-glow));
+    }
+}
+
+.pw_premise_inputs {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-right: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--pw-premise-color) transparent;
+}
+
+.pw_premise_intro {
+    margin: 0 0 16px;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--pw-text-muted);
+    text-align: center;
+}
+
+.pw_premise_mode_switch {
+    margin-bottom: 18px;
+}
+
+.pw_premise_section_label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 0.95rem;
     font-weight: 600;
+    color: var(--pw-text-primary);
+}
+
+.pw_premise_section_label .pw_director_input_label {
+    min-width: 22px;
+    height: 22px;
+    font-size: 0.8rem;
+}
+
+.pw_premise_inspire_btn {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px dashed var(--pw-glass-border);
+    border-radius: 999px;
     color: var(--pw-text-secondary);
-    margin-bottom: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pw_premise_inspire_btn:hover {
+    border-color: var(--pw-premise-color);
+    color: var(--pw-premise-color);
+}
+
+.pw_premise_inspire_btn:hover i {
+    animation: pw_premise_dice 0.5s ease;
+}
+
+@keyframes pw_premise_dice {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.pw_premise_concept_group {
+    position: relative;
+    align-items: stretch;
+    margin-bottom: 18px;
 }
 
 .pw_premise_concept {
+    flex: 1;
     width: 100%;
     box-sizing: border-box;
-    min-height: 96px;
+    min-height: 72px;
     resize: vertical;
-    background: rgba(0, 0, 0, 0.2);
-    border: 1px solid var(--pw-glass-border);
-    border-radius: var(--pw-radius-sm);
+    background: transparent;
+    border: none;
     color: var(--pw-text-primary);
     font-family: inherit;
     font-size: 1rem;
     line-height: 1.45;
-    padding: 10px 12px;
+    padding: 4px 4px 18px;
     outline: none;
-    transition: border-color 0.2s;
-}
-
-.pw_premise_concept:focus {
-    border-color: var(--pw-premise-color);
 }
 
 .pw_premise_concept::placeholder {
@@ -4001,41 +4106,98 @@ details[open] .pw_surprise_queue_chevron {
     opacity: 0.6;
 }
 
-.pw_premise_options {
+.pw_premise_counter {
+    position: absolute;
+    right: 26px;
+    bottom: 6px;
+    font-size: 0.7rem;
+    color: var(--pw-text-muted);
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.pw_premise_style_grid {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px;
-    margin-top: 14px;
-}
-
-.pw_premise_option {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 0.8rem;
-    color: var(--pw-text-muted);
-}
-
-.pw_premise_option .pw_select {
-    min-width: 120px;
-}
-
-.pw_premise_check {
-    flex-direction: row;
-    align-items: center;
     gap: 8px;
-    font-size: 0.9rem;
-    color: var(--pw-text-secondary);
-    cursor: pointer;
-    padding-bottom: 8px;
+    margin-bottom: 18px;
 }
 
-.pw_premise_check input {
-    accent-color: var(--pw-premise-color);
-    width: 16px;
-    height: 16px;
-    margin: 0;
+.pw_premise_style_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--pw-glass-border);
+    border-radius: 999px;
+    color: var(--pw-text-secondary);
+    font-family: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all var(--pw-transition, 0.2s);
+}
+
+.pw_premise_style_chip i {
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+
+.pw_premise_style_chip:hover {
+    border-color: var(--pw-text-muted);
+    background: rgba(255, 255, 255, 0.07);
+    transform: translateY(-1px);
+}
+
+.pw_premise_style_chip.active {
+    border-color: var(--pw-premise-color);
+    color: var(--pw-premise-color);
+    background: color-mix(in srgb, var(--pw-premise-color) 12%, transparent);
+    box-shadow: 0 0 10px var(--pw-premise-glow);
+}
+
+.pw_premise_style_chip.pw_premise_chip_nsfw i {
+    color: #ff6b6b;
+}
+
+.pw_premise_count_switch {
+    margin-left: auto;
+    display: inline-flex;
+    border: 1px solid var(--pw-glass-border);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.pw_premise_count_btn {
+    min-width: 42px;
+    padding: 4px 12px;
+    background: transparent;
+    border: none;
+    border-left: 1px solid var(--pw-glass-border);
+    color: var(--pw-text-secondary);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pw_premise_count_btn:first-child {
+    border-left: none;
+}
+
+.pw_premise_count_btn:hover {
+    color: var(--pw-text-primary);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.pw_premise_count_btn.active {
+    background: var(--pw-premise-color);
+    color: #1a1a1a;
+}
+
+.pw_premise_generate_btn {
+    width: auto;
 }
 
 .pw_premise_pinned {
@@ -4178,12 +4340,37 @@ details[open] .pw_surprise_queue_chevron {
 }
 
 @media (max-width: 768px) {
-    .pw_premise_options {
-        flex-direction: column;
-        align-items: stretch;
+    .pw_premise_section_label {
+        flex-wrap: wrap;
     }
 
     .pw_premise_grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Windows high-contrast / forced colours: page colours are replaced by system
+   colours, so mark the selected option with the system highlight instead. */
+@media (forced-colors: active) {
+    .pw_mode_option.active,
+    #pw_premise_modal .pw_mode_option.active,
+    .pw_premise_style_chip.active,
+    .pw_premise_count_btn.active {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+    }
+
+    .pw_mode_option.active .pw_mode_title,
+    .pw_mode_option.active .pw_mode_desc {
+        forced-color-adjust: none;
+        color: HighlightText;
+    }
+
+    .pw_director_input_label {
+        forced-color-adjust: none;
+        background: ButtonText;
+        color: ButtonFace;
     }
 }

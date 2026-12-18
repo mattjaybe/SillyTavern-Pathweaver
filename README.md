@@ -4,6 +4,41 @@
 
 ## 🆕 What's New
 
+### ***ver 2.0.0***
+A major overhaul, built on community contributions from **[Cheesedozer](https://github.com/Cheesedozer)** (PR #15) plus follow-up fixes and new features.
+
+**New features**
+- **Premise Generator** (💡, next to Director): turn a concept into up to 6 long-running story premises, each with a goal, motivation, conflict, stakes, a central question, an engine that keeps producing trouble, and an opening. Plot-driven and character-driven premises are mixed. **Pin** one and it is added to every prompt in that chat; its opening drops out once play moves past it.
+  - Redesigned popup in the style of Director Mode: pick a **Style** first (with a tooltip on each), then write your **Concept**, then choose how many.
+  - **Inspire me** fills in an example concept for the selected style: 50 per style, dealt in shuffled order so they don't repeat.
+  - Choose **With (your character)** or **Character Only** to leave your character out, for narrator or story-generator cards.
+- **Time Skip** (⏳ on the right of the bar): any style can generate suggestions that jump ahead in time and open a new scene. Suggestion popups also get a Time Skip toggle.
+- **Point of view** setting (both settings locations): write every suggestion in third person (default), first person, or second person.
+- **Slice of Life** genre for everyday, cozy, low-stakes moments.
+- **Hentai** style: fantastical anime-logic NSFW, behind *Show Explicit*. Explicit and Hentai are grouped in an Explicit dropdown.
+- **Gemma 4 reasoning support**, plus SillyTavern's own reasoning prefix/suffix. Reasoning Mode now shows a "Thinking…" indicator while the model reasons.
+
+**Changes**
+- New bar layout: Director, Premise, Surprise Me, then a **Story** dropdown with Context-Aware, Plot Twist and New Character, then Explicit, Custom and Genres.
+- Rewritten prompts: each style now only describes its focus, and Pathweaver adds shared rules (continue from the last message, anchor in concrete details, keep options distinct, stay consistent) and the output format. Genre styles find their angle inside the current scene instead of forcing tropes.
+- Suggestions are written as your character's next message, or as directions to the AI when the [OOC:] / [Director:] wrapper is on.
+- Better context: hidden/system messages are skipped, your persona is included, group chats list all members, and context depth now ranges from 1 to 20 messages (default 8).
+- World Info now uses SillyTavern's own activation, so it adds the entries the recent messages actually trigger.
+- Surprise Me has its own prompt and is cleaned into a single hidden [System Note]. Surprises count chat messages (yours and the AI's), so background generations can't use them up, and Endless Surprises waits until nothing is generating.
+- Director "Single Scene" now gives several takes on one scene that include all your directions in order.
+- Streaming works with most Connection Profiles. The Default (Main API) source no longer streams.
+- On SillyBunny, the minimize button stays inside the bar.
+- OpenAI-compatible presets are also available in the settings popup.
+
+**Fixes**
+- Director and suggestion cards could insert each other's text.
+- Closing or cancelling no longer lets a second Main API request start while the first is still running (protects KoboldCPP and other local backends).
+- Reasoning text no longer leaks into suggestions; multi-part emoji stay intact; an empty description no longer inserts placeholder text.
+- Settings popup and Extensions panel stay in sync (max tokens, OpenAI preset, model label).
+- Names, style names, icons, model names, URLs and error messages are escaped before being shown.
+- Escape closes the top-most Pathweaver popup, Refresh regenerates the popup's own style, warnings use toasts instead of alert boxes, and the settings panel is no longer duplicated on reload.
+- Selected options in Director and Premise stay visible with Windows high-contrast themes.
+
 ### ***ver 1.7.0***
 - New: Premise generator (💡 in the bar). Describe a concept in sentences or tags, pick a style, and get up to 6 story premises built on goal, motivation and conflict, with stakes, a central question, and an engine that keeps the story going. Pin one to keep it in the prompt for the whole chat.
 - Premises can leave your character out, for narrator or story-generator characters.
@@ -80,14 +115,13 @@ Pathweaver adds a **Control Bar** above your chat input. Click any button to ins
 | Icon | Category | Usage |
 |------|----------|-------|
 | 🎬 | **Director** | Opens a simplified input box. You type a prompt, AI gives you tailored suggestions. |
+| 💡 | **Premise** | Pick a style, type a concept (sentences or tags) or hit **Inspire me**, and generate up to 6 premises. Each one gives the character a goal, motivation and conflict, plus your character's role, the stakes, a central question, an engine for new trouble, and an opening. **Pin** one and it's added to every prompt in that chat until you unpin it. Choose *Character Only* to write premises without your character. |
 | 😲 | **Surprise Me** | Secretly injects a suggestion into context a set number of messages before it triggers. |
-| 💡 | **Premise** | Type a concept (sentences or tags), choose a style, and generate up to 6 premises. Each one gives the character a goal, motivation and conflict, plus your character's role, the stakes, a central question, an engine for new trouble, and an opening. **Pin** one and it's added to every prompt in that chat until you unpin it. Untick *Include (your character)* to write premises without your character. |
-| 🧭 | **Context-Aware** | "What happens next?" Smart suggestions based on story logic and context. |
-| 🔀 | **Plot Twist** | Throws a curveball. Unexpected events, betrayals, and shocks. |
-| 👤+ | **New Character** | Adds a new character to the story based on a variety of character tropes. |
-| 🔥 | **Explicit** | (Optional) NSFW Spicy suggestions. Only one hand needed. |
-| 🎭 | **Genres** | A dropdown menu with specific genre flavors: Horror, Romance, Sci-Fi, etc. |
+| 🧭 | **Story** | A dropdown with the core styles: **Context-Aware** ("What happens next?"), **Plot Twist** (unexpected events, betrayals, shocks) and **New Character** (someone new enters the scene). |
+| 🔥 | **Explicit** | (Optional) NSFW dropdown with **Explicit** (grounded) and **Hentai** (fantastical) suggestions. |
 | 📚 | **Custom** | Create custom suggestions, such as genre mashups like "Cyberpunk-Noir" or "Cozy-Horror". |
+| 🎭 | **Genres** | A dropdown menu with specific genre flavors: Horror, Romance, Sci-Fi, Slice of Life, etc. |
+| ⏳ | **Time Skip** | Pick any style to get suggestions that jump ahead in time and open a new scene. |
 
 <p align="center">
   <a href="https://github.com/user-attachments/assets/34441011-cc9c-4ee7-9227-6563e30f5886"><img src="https://github.com/user-attachments/assets/34441011-cc9c-4ee7-9227-6563e30f5886" alt="Pathweaver - Director Mode" width="70%"></a>
@@ -142,6 +176,7 @@ Access Pathweaver settings by clicking the ⚙️ gear icon on the right side of
 - **Font Size**: Adjust the size of the text from Small, Default, or Large.
 - **Title Font**: Change the font of 'Pathweaver' on the bar, or hide it altogether.
 - **Stream Suggestions**: Cards appear in real-time as each suggestion is generated.
+- **Point of View**: Write every suggestion in third person (default), first person, or second person.
 - **Minimal Mode**: Arrow on the bar hides and shows Pathweaver.
 - **Surprise Me**: Set whether to randomize the message away amount or manually set it.
 

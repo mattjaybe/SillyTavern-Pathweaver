@@ -52,6 +52,7 @@
         noir: { name: 'Noir', icon: 'fa-user-secret', tooltip: 'Shadows and intrigue', builtin: true },
         romance: { name: 'Romance', icon: 'fa-heart', tooltip: 'Love and affection', builtin: true },
         'sci-fi': { name: 'Sci-Fi', icon: 'fa-rocket', tooltip: 'Futurism and tech', builtin: true },
+        'slice-of-life': { name: 'Slice of Life', icon: 'fa-mug-hot', tooltip: 'Everyday moments and small joys', builtin: true },
         thriller: { name: 'Thriller', icon: 'fa-stopwatch', tooltip: 'Suspense and pressure', builtin: true },
     };
 
@@ -61,9 +62,9 @@
         // ── Default icons used by built-in categories ──────────────────────
         // Main: Context-Aware, Plot Twist, New Character, Explicit, Hentai
         'fa-compass', 'fa-shuffle', 'fa-user-plus', 'fa-fire', 'fa-fire-flame-curved',
-        // Genre: Action, Comedy, Fantasy, Horror, Mystery, Noir, Romance, Sci-Fi, Thriller
+        // Genre: Action, Comedy, Fantasy, Horror, Mystery, Noir, Romance, Sci-Fi, Slice of Life, Thriller
         'fa-person-running', 'fa-masks-theater', 'fa-hat-wizard', 'fa-ghost',
-        'fa-magnifying-glass', 'fa-user-secret', 'fa-heart', 'fa-rocket', 'fa-stopwatch',
+        'fa-magnifying-glass', 'fa-user-secret', 'fa-heart', 'fa-rocket', 'fa-mug-hot', 'fa-stopwatch',
         // ── General purpose ─────────────────────────────────────────────────
         'fa-star', 'fa-bolt', 'fa-moon', 'fa-sun', 'fa-cloud', 'fa-leaf',
         'fa-feather', 'fa-gem', 'fa-crown', 'fa-mask', 'fa-skull', 'fa-dragon',
@@ -121,6 +122,7 @@
         bar_height: 'default',      // 'compact', 'default', 'max'
         bar_title_font: 'default',  // 'none' (hidden) | 'default' | 'crimson'|'georgia'|'merriweather'|'lora' (serif) | 'inter'|'nunito'|'poppins'|'roboto' (sans)
         suggestion_length: 'short', // 'short' (2-3 sentences) or 'long' (4-6 sentences)
+        suggestion_pov: 'third',    // 'third' | 'first' | 'second': point of view of every suggestion
         stream_suggestions: false,  // Stream generation per card (Ollama & OpenAI-compatible only)
         include_scenario: true,     // Include character scenario in context
         include_description: true,  // Include character description in context
@@ -420,11 +422,40 @@
             : 'character';
     }
 
+    /** Point of view every suggestion is written in (Settings → Point of view). */
+    const SUGGESTION_POVS = {
+        third: {
+            label: 'Third person (he/she/they)',
+            rule: 'Write every description in third person: refer to {{user}} by name or as he/she/they, never as "I" or "you".',
+            example: '{{user}} reaches for the forged seal as the guard notices the mismatch and blocks the gate, forcing {{user}} to improvise.',
+        },
+        first: {
+            label: 'First person (I/me)',
+            rule: 'Write every description in first person from {{user}}\'s point of view: {{user}} is "I"/"me"/"my". Refer to everyone else by name or in third person.',
+            example: 'I reach for the forged seal as the guard notices the mismatch and blocks the gate, forcing me to improvise.',
+        },
+        second: {
+            label: 'Second person (you)',
+            rule: 'Write every description in second person: address {{user}} as "you"/"your". Refer to everyone else by name or in third person.',
+            example: 'You reach for the forged seal as the guard notices the mismatch and blocks the gate, forcing you to improvise.',
+        },
+    };
+
+    function getSuggestionPov() {
+        return SUGGESTION_POVS[settings.suggestion_pov] || SUGGESTION_POVS.third;
+    }
+
     function getVoiceRule() {
+        const pov = getSuggestionPov();
         if (getSuggestionVoice() === 'narrative') {
-            return 'Write each description as a direction to the storyteller about what should happen next, in plain third-person present tense. Include {{user}}\'s actions, choices, or reactions alongside {{char}} and what happens in the scene (for example: "{{user}} reaches for the forged seal as the guard notices the mismatch and blocks the gate, forcing {{user}} to improvise."). It will be sent as an out-of-character instruction, so describe concrete beats for both {{user}} and the scene, not finished prose.';
+            return `Write each description as a direction to the storyteller about what should happen next, in present tense. Include {{user}}'s actions, choices, or reactions alongside {{char}} and what happens in the scene (for example: "${pov.example}"). It will be sent as an out-of-character instruction, so describe concrete beats for both {{user}} and the scene, not finished prose.\n- ${pov.rule}`;
         }
-        return 'Write each description as {{user}}\'s next message: what {{user}} does, says, or notices, matching the person, tense, and style {{user}} has been using in their own messages. {{user}} may narrate small things around them to set up the idea (a sound, an arrival, something they find), but must not decide what other established characters say, feel, or choose.';
+        return `Write each description as {{user}}'s next message: what {{user}} does, says, or notices, matching the tense and style {{user}} has been using in their own messages. {{user}} may narrate small things around them to set up the idea (a sound, an arrival, something they find), but must not decide what other established characters say, feel, or choose.\n- ${pov.rule}`;
+    }
+
+    function getPovOptionsHtml() {
+        return Object.entries(SUGGESTION_POVS).map(([value, pov]) =>
+            `<option value="${value}"${(settings.suggestion_pov || 'third') === value ? ' selected' : ''}>${pov.label}</option>`).join('');
     }
 
     function getLengthRule() {
@@ -1438,7 +1469,7 @@ OUTPUT FORMAT: exactly one line and nothing else:
                 </div>
             </div>`;
 
-        // 1. Built-in Buttons — Director first, then Surprise Me, Premise, main categories, Explicit dropdown
+        // 1. Built-in Buttons — Director, Premise, Surprise Me, Story dropdown, Explicit dropdown
         let builtinButtonsHtml = '';
 
         // Director Button (Special)
@@ -1450,10 +1481,7 @@ OUTPUT FORMAT: exactly one line and nothing else:
                 <i class="fa-solid fa-clapperboard"></i>
             </button>`;
 
-        // Surprise Me dropdown — immediately after Director
-        builtinButtonsHtml += surpriseDropdownHtml;
-
-        // Premise generator — a pinned premise shows a dot
+        // Premise generator — right after Director; a pinned premise shows a dot
         const premiseTitle = pinnedPremise
             ? `Premise: pinned "${pinnedPremise.premise.title}". Click to change or unpin.`
             : 'Premise: generate a story premise from your concept';
@@ -1466,9 +1494,14 @@ OUTPUT FORMAT: exactly one line and nothing else:
                 ${pinnedPremise ? '<span class="pw_surprise_active_dot"></span>' : ''}
             </button>`;
 
-        // Main Categories (non-NSFW as direct buttons; NSFW grouped into Explicit dropdown)
+        // Surprise Me dropdown
+        builtinButtonsHtml += surpriseDropdownHtml;
+
+        // Main Categories: Context-Aware, Plot Twist and New Character share one
+        // "Story" dropdown; NSFW styles go in the Explicit dropdown.
         let categoryOptionsHtml = '<option value="director">Director Mode</option><option value="premise">Premise</option>';
         const explicitEntries = [];
+        let storyItems = '';
 
         for (const [key, cat] of Object.entries(MAIN_CATEGORIES)) {
             if (cat.nsfw) {
@@ -1479,17 +1512,28 @@ OUTPUT FORMAT: exactly one line and nothing else:
                 continue;
             }
             const bIcon = allCategories[key]?.icon || cat.icon;
-
-            const btnHtml = `
-                <button class="pw_cat_btn"
-                        data-category="${key}"
-                        data-name="${cat.name}"
-                        title="${cat.name}: ${cat.tooltip}">
-                    <i class="fa-solid ${bIcon}"></i>
-                </button>`;
-
-            builtinButtonsHtml += btnHtml;
+            storyItems += `
+                    <button class="pw_dropdown_item pw_story_item" data-category="${key}" title="${esc(cat.tooltip)}">
+                        <i class="fa-solid ${esc(bIcon)}"></i>
+                        <span>${esc(cat.name)}</span>
+                    </button>`;
             categoryOptionsHtml += `<option value="${key}">${cat.name}</option>`;
+        }
+
+        if (storyItems) {
+            const storyTriggerIcon = allCategories.context?.icon || 'fa-compass';
+            builtinButtonsHtml += `
+                <div class="pw_dropdown_container pw_story_container">
+                    <button class="pw_dropdown_btn pw_story_btn" data-name="Story" title="Story: Context-Aware, Plot Twist, New Character">
+                        <i class="fa-solid ${esc(storyTriggerIcon)}"></i>
+                    </button>
+                    <div class="pw_dropdown_menu pw_story_menu">
+                        <div class="pw_story_menu_header">
+                            <i class="fa-solid fa-book-open"></i> Story
+                        </div>
+                        ${storyItems}
+                    </div>
+                </div>`;
         }
 
         // Explicit Dropdown (Explicit + Hentai) when Show Explicit is enabled
@@ -1523,12 +1567,12 @@ OUTPUT FORMAT: exactly one line and nothing else:
             let customItems = '';
             for (const style of settings.custom_styles) {
                 customItems += `
-                    <button class="pw_dropdown_item" data-category="${style.id}">
-                        <i class="fa-solid ${style.icon}"></i>
+                    <button class="pw_dropdown_item" data-category="${esc(style.id)}">
+                        <i class="fa-solid ${esc(style.icon)}"></i>
                         <span>${esc(style.name)}</span>
                     </button>`;
                 // Also add to the mobile/fallback select
-                categoryOptionsHtml += `<option value="${style.id}">${esc(style.name)}</option>`;
+                categoryOptionsHtml += `<option value="${esc(style.id)}">${esc(style.name)}</option>`;
             }
 
             customDropdownHtml = `
@@ -2533,6 +2577,14 @@ OUTPUT FORMAT: exactly one line and nothing else:
                                     </select>
                                 </div>
                             </div>
+                            <div class="pw_setting_row">
+                                <span class="pw_setting_label" title="The point of view every suggestion is written in"><i class="fa-solid fa-eye"></i> Point of view</span>
+                                <div class="pw_setting_control">
+                                    <select id="pw_sm_suggestion_pov" class="pw_select text_pole">
+                                        ${getPovOptionsHtml()}
+                                    </select>
+                                </div>
+                            </div>
                             <div class="pw_setting_row pw_setting_row_stream">
                                 <span class="pw_setting_label"><i class="fa-solid fa-stream"></i> Stream suggestions</span>
                                 <div class="pw_toggle ${settings.stream_suggestions ? 'active' : ''}" data-setting="stream_suggestions"></div>
@@ -2886,6 +2938,7 @@ OUTPUT FORMAT: exactly one line and nothing else:
 
         // Suggestion length
         jQuery('#pw_sm_suggestion_length').on('change', function () { settings.suggestion_length = this.value; saveSettings(); syncSettingsToPanel(); });
+        jQuery('#pw_sm_suggestion_pov').on('change', function () { settings.suggestion_pov = this.value; saveSettings(); syncSettingsToPanel(); });
 
         // Modal: Max output tokens
         jQuery('#pw_modal_max_output_tokens').on('change', function () {
@@ -3200,9 +3253,9 @@ Suggest developments that [describe the kind of turn you want]. Build them from 
         if (settings.custom_styles?.length) {
             settings.custom_styles.forEach(style => {
                 listContainer.append(`
-                    <div class="pw_style_item custom" data-style-id="${style.id}" data-builtin="false">
+                    <div class="pw_style_item custom" data-style-id="${esc(style.id)}" data-builtin="false">
                         <div class="pw_style_icon">
-                            <i class="fa-solid ${style.icon}"></i>
+                            <i class="fa-solid ${esc(style.icon)}"></i>
                         </div>
                         <div class="pw_style_info">
                             <div class="pw_style_name">${esc(style.name)}</div>
@@ -3577,12 +3630,30 @@ Suggest developments that [describe the kind of turn you want]. Build them from 
     /** After this many new messages the opening has played out and is dropped from the injection. */
     const PREMISE_OPENING_MESSAGES = 4;
 
-    /** Styles offered in the premise modal. Context-Aware and New Character have no premise form. */
+    /** Styles offered in the premise modal. Context-Aware, New Character and custom styles have no premise form. */
     const PREMISE_STYLES = {
         general: { name: 'General', icon: 'fa-compass' },
         twist: { name: 'Plot Twist', icon: 'fa-shuffle' },
         explicit: { name: 'Explicit', icon: 'fa-fire', nsfw: true },
         hentai: { name: 'Hentai', icon: 'fa-fire-flame-curved', nsfw: true },
+    };
+
+    /** Hover text for each style chip in the premise modal. */
+    const PREMISE_STYLE_TOOLTIPS = {
+        general: 'Any genre or tone that best fits your concept and the characters.',
+        twist: 'Built around a hidden truth that recasts the whole story once it comes out.',
+        explicit: 'Grounded erotic premise: desire is the conflict, and it keeps escalating over many scenes. (NSFW)',
+        hentai: 'Fantastical anime-logic erotica: curses, magic, contracts and outrageous setups. (NSFW)',
+        action: 'A physical goal, a capable opposing force, and confrontations that escalate.',
+        comedy: 'A sincere goal and a flaw or situation that makes every attempt backfire.',
+        fantasy: 'A rule of the world (magic, curse, bargain, prophecy) whose cost keeps compounding.',
+        horror: 'A threat with rules to learn that escalates while safe places and options shrink.',
+        mystery: 'Something hidden to uncover, with suspects, and someone keeping the truth buried.',
+        noir: 'A compromised lead pulled deeper into corruption, with no clean choices.',
+        romance: 'An outside reason that keeps them close and an inner reason that keeps them apart. (SFW)',
+        'sci-fi': 'One speculative idea (technology, discovery, social order) explored through its human consequences.',
+        'slice-of-life': 'Everyday life with small, personal stakes and routines that keep producing warm moments.',
+        thriller: 'A deadline, an outmatched lead, and an opposition that tightens with every move.',
     };
 
     const PREMISE_STYLE_GUIDES = {
@@ -3616,6 +3687,9 @@ Falling in love is never the goal; romance complicates the goal. Give the charac
         'sci-fi': `STYLE: Sci-Fi
 Build each premise on one speculative idea (a technology, discovery, or social order) and explore it through its human consequences. The engine: the idea's consequences spreading or escalating.`,
 
+        'slice-of-life': `STYLE: Slice of Life
+Build the premise around an everyday situation that keeps the characters in each other's lives: a shared apartment, a small business, a new job, a neighborhood, a school year, a hobby club. {{char}}'s goal is personal and small-scale (keep the café afloat, settle into a new town, mend a friendship), and the conflict comes from ordinary pressures, habits, and personalities rather than villains or danger. The engine is the routine itself: recurring days, seasons, and small events that keep producing warm, funny, or bittersweet moments.`,
+
         thriller: `STYLE: Thriller
 A threat with a deadline. {{char}} is outmatched and missing information the opposition has. The engine: a countdown, a pursuer, or a conspiracy that tightens with every move.`,
 
@@ -3643,8 +3717,7 @@ Fantastical, anime/hentai-logic erotica is the point of this premise. Embrace he
         Object.entries(GENRE_CATEGORIES)
             .sort((a, b) => a[1].name.localeCompare(b[1].name))
             .forEach(([id, cat]) => add(id, cat.name, allCategories[id]?.icon || cat.icon));
-        (settings.custom_styles || []).forEach(style => add(style.id, style.name, style.icon));
-        return options;
+        return options.map(o => ({ ...o, tooltip: PREMISE_STYLE_TOOLTIPS[o.id] || '' }));
     }
 
     function getPremiseStyleName(styleId) {
@@ -3652,15 +3725,7 @@ Fantastical, anime/hentai-logic erotica is the point of this premise. Embrace he
     }
 
     async function loadPremiseStyleGuide(styleId) {
-        if (PREMISE_STYLE_GUIDES[styleId]) return PREMISE_STYLE_GUIDES[styleId];
-        const customStyle = settings.custom_styles?.find(s => s.id === styleId);
-        if (customStyle) {
-            const prompt = await loadPrompt(styleId);
-            return `STYLE: ${customStyle.name} (custom)
-The style notes below were written for in-scene suggestions. Apply their genre, tone, themes, and content rules to the premise, and ignore anything about the next message or the current scene.
-${String(prompt).trim()}`;
-        }
-        return PREMISE_STYLE_GUIDES.general;
+        return PREMISE_STYLE_GUIDES[styleId] || PREMISE_STYLE_GUIDES.general;
     }
 
     /** Character card and persona only; chat history is deliberately left out. */
@@ -4047,6 +4112,62 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
         }
     }
 
+    /*
+     * "Inspire me" example concepts, 50 per premise style, kept in
+     * inspirations.json and loaded the first time the button is used.
+     * Each style deals from a shuffled deck so every concept comes up once
+     * before any repeats.
+     */
+    const FALLBACK_INSPIRATIONS = {
+        general: [
+            'rivals forced to work together, heist, 1920s Chicago, slow burn',
+            'a lighthouse keeper on an island where the fog brings back the dead',
+            'small-town bakery, a secret recipe everyone wants, cozy mystery',
+            'a detective who can hear the last thought of the dead',
+        ],
+    };
+    let premiseInspirations = null;
+    const premiseInspirationDecks = {};
+
+    async function loadPremiseInspirations() {
+        if (premiseInspirations) return premiseInspirations;
+        try {
+            const response = await fetch(`${BASE_URL}/inspirations.json`);
+            if (response.ok) {
+                const data = await response.json();
+                if (data && typeof data === 'object' && Array.isArray(data.general) && data.general.length) {
+                    premiseInspirations = data;
+                }
+            }
+        } catch (err) {
+            warn('Failed to load inspirations.json:', err);
+        }
+        if (!premiseInspirations) premiseInspirations = FALLBACK_INSPIRATIONS;
+        return premiseInspirations;
+    }
+
+    /** Next example concept for a style, never the one currently in the box. */
+    async function nextPremiseInspiration(styleId, current = '') {
+        const all = await loadPremiseInspirations();
+        const key = Array.isArray(all[styleId]) && all[styleId].length ? styleId : 'general';
+        const list = all[key];
+        let deck = premiseInspirationDecks[key];
+        if (!deck || !deck.length) {
+            deck = [...list];
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            premiseInspirationDecks[key] = deck;
+        }
+        let pick = deck.pop();
+        if (pick === current && deck.length) {
+            deck.unshift(pick);
+            pick = deck.pop();
+        }
+        return pick;
+    }
+
     function showPremiseModal() {
         if (jQuery('#pw_premise_modal').length) {
             premiseModal = jQuery('#pw_premise_modal');
@@ -4057,45 +4178,63 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
             return;
         }
 
-        const countOptions = [2, 4, 6].map(n =>
-            `<option value="${n}"${settings.premise_count === n ? ' selected' : ''}>${n}</option>`).join('');
+        const countButtons = [2, 4, 6].map(n =>
+            `<button type="button" class="pw_premise_count_btn" data-count="${n}">${n}</button>`).join('');
 
         const modalHtml = `
         <div class="pw_modal_overlay" id="pw_premise_modal">
-            <div class="pw_modal" style="max-width: 760px;">
+            <div class="pw_modal pw_premise_modal" style="max-width: 640px;">
                 <div class="pw_modal_header">
                     <h3 class="pw_modal_title">
-                        <i class="fa-solid fa-lightbulb" style="color: var(--pw-premise-color);"></i>
-                        Premise
+                        <i class="fa-solid fa-lightbulb pw_premise_title_icon"></i>
+                        Premise Generator
                     </h3>
                     <button class="pw_modal_close" id="pw_close_premise">&times;</button>
                 </div>
                 <div class="pw_modal_body" style="overflow: hidden; display: flex; flex-direction: column;">
                     <div class="pw_director_container">
-                        <div class="pw_director_view visible" id="pw_premise_inputs_view">
+
+                        <!-- VIEW 1: CONCEPT -->
+                        <div class="pw_director_view visible pw_premise_inputs" id="pw_premise_inputs_view">
+                            <p class="pw_premise_intro">Turn a few words into a long-running story setup. Pin one and it steers this whole chat.</p>
+
                             <div class="pw_premise_pinned" id="pw_premise_pinned" style="display:none;"></div>
 
-                            <label class="pw_premise_label" for="pw_premise_concept">Your concept</label>
-                            <textarea id="pw_premise_concept" class="pw_premise_concept" rows="4" maxlength="2000"
-                                placeholder="A few sentences or tags, e.g. &quot;rivals forced to work together, heist, 1920s Chicago, slow burn&quot;"></textarea>
-
-                            <div class="pw_premise_options">
-                                <label class="pw_premise_option">
-                                    <span>Style</span>
-                                    <select id="pw_premise_style" class="pw_select"></select>
-                                </label>
-                                <label class="pw_premise_option">
-                                    <span>Premises</span>
-                                    <select id="pw_premise_count" class="pw_select">${countOptions}</select>
-                                </label>
-                                <label class="pw_premise_option pw_premise_check" title="When off, premises are written about the character and an invented cast, without your character.">
-                                    <input type="checkbox" id="pw_premise_include_user"${settings.premise_include_user ? ' checked' : ''}>
-                                    <span id="pw_premise_include_user_label">Include my character</span>
-                                </label>
+                            <div class="pw_director_mode_switch pw_premise_mode_switch">
+                                <div class="pw_mode_option" data-include-user="1" title="The premise gives your character a role and a reason to be there.">
+                                    <div class="pw_mode_title"><i class="fa-solid fa-user-group"></i> <span id="pw_premise_include_user_label">With You</span></div>
+                                    <div class="pw_mode_desc">A story for you and the character</div>
+                                </div>
+                                <div class="pw_mode_option" data-include-user="0" title="The premise is about the character and an invented cast, without your character.">
+                                    <div class="pw_mode_title"><i class="fa-solid fa-user"></i> Character Only</div>
+                                    <div class="pw_mode_desc">An invented cast, without your character</div>
+                                </div>
                             </div>
 
-                            <div style="display: flex; gap: 10px; margin-top: 16px;">
-                                <button class="pw_header_btn primary pw_premise_generate_btn" id="pw_premise_generate" style="margin-top:0;">
+                            <div class="pw_premise_section_label">
+                                <span class="pw_director_input_label">1</span> Style
+                            </div>
+                            <div class="pw_premise_style_grid" id="pw_premise_style_grid" role="radiogroup" aria-label="Premise style"></div>
+
+                            <div class="pw_premise_section_label">
+                                <span class="pw_director_input_label">2</span> Your concept
+                                <button type="button" class="pw_premise_inspire_btn" id="pw_premise_inspire" title="Fill in an example concept for the selected style">
+                                    <i class="fa-solid fa-dice"></i> Inspire me
+                                </button>
+                            </div>
+                            <div class="pw_director_input_group pw_premise_concept_group">
+                                <textarea id="pw_premise_concept" class="pw_premise_concept" rows="3" maxlength="2000"
+                                    placeholder="A few sentences or tags, e.g. &quot;rivals forced to work together, heist, 1920s Chicago, slow burn&quot;"></textarea>
+                                <span class="pw_premise_counter" id="pw_premise_counter">0 / 2000</span>
+                            </div>
+
+                            <div class="pw_premise_section_label">
+                                <span class="pw_director_input_label">3</span> How many premises
+                                <div class="pw_premise_count_switch" id="pw_premise_count_switch" role="radiogroup" aria-label="Number of premises">${countButtons}</div>
+                            </div>
+
+                            <div style="display: flex; gap: 10px; margin-top: 18px;">
+                                <button class="pw_header_btn primary pw_director_generate_btn pw_premise_generate_btn" id="pw_premise_generate" style="margin-top:0; flex: 2;">
                                     <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Premises
                                 </button>
                                 <button class="pw_header_btn" id="pw_premise_show_results" style="display:none; flex: 1; justify-content: center; align-items: center; gap: 8px;">
@@ -4104,6 +4243,7 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
                             </div>
                         </div>
 
+                        <!-- VIEW 2: RESULTS -->
                         <div class="pw_director_view hidden" id="pw_premise_results_view">
                             <div class="pw_results_header">
                                 <button class="pw_back_btn" id="pw_premise_back">
@@ -4126,8 +4266,11 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
         const resultsView = jQuery('#pw_premise_results_view');
         const results = jQuery('#pw_premise_results_content');
         const conceptInput = jQuery('#pw_premise_concept');
+        const counter = jQuery('#pw_premise_counter');
+        const updateCounter = () => counter.text(`${conceptInput.val().length} / 2000`);
 
         conceptInput.val(settings.premise_concept || '');
+        updateCounter();
         refreshPremiseModalOptions();
         renderPinnedPremise();
 
@@ -4152,19 +4295,29 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
 
         conceptInput.on('input', function () {
             settings.premise_concept = this.value;
+            updateCounter();
             SillyTavern.getContext().saveSettingsDebounced();
         });
-        jQuery('#pw_premise_style').on('change', function () {
-            settings.premise_style = this.value;
-            SillyTavern.getContext().saveSettingsDebounced();
+        jQuery('#pw_premise_inspire').on('click', async () => {
+            const options = getPremiseStyleOptions();
+            const style = options.some(o => o.id === settings.premise_style) ? settings.premise_style : 'general';
+            const concept = await nextPremiseInspiration(style, conceptInput.val());
+            if (concept) conceptInput.val(concept).trigger('input').trigger('focus');
         });
-        jQuery('#pw_premise_count').on('change', function () {
-            settings.premise_count = parseInt(this.value) || 6;
+        premiseModal.on('click', '.pw_premise_style_chip', function () {
+            settings.premise_style = String(jQuery(this).data('style'));
             SillyTavern.getContext().saveSettingsDebounced();
+            refreshPremiseModalOptions();
         });
-        jQuery('#pw_premise_include_user').on('change', function () {
-            settings.premise_include_user = this.checked;
+        premiseModal.on('click', '.pw_premise_count_btn', function () {
+            settings.premise_count = parseInt(jQuery(this).data('count')) || 6;
             SillyTavern.getContext().saveSettingsDebounced();
+            refreshPremiseModalOptions();
+        });
+        premiseModal.on('click', '.pw_premise_mode_switch .pw_mode_option', function () {
+            settings.premise_include_user = String(jQuery(this).data('include-user')) === '1';
+            SillyTavern.getContext().saveSettingsDebounced();
+            refreshPremiseModalOptions();
         });
 
         const run = () => {
@@ -4174,12 +4327,14 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
                 conceptInput.trigger('focus');
                 return;
             }
+            const styleOptions = getPremiseStyleOptions();
+            const style = styleOptions.some(o => o.id === settings.premise_style) ? settings.premise_style : 'general';
             showResults();
             generatePremises({
                 concept,
-                style: jQuery('#pw_premise_style').val() || 'general',
-                includeUser: jQuery('#pw_premise_include_user').is(':checked'),
-                count: parseInt(jQuery('#pw_premise_count').val()) || 6,
+                style,
+                includeUser: settings.premise_include_user !== false,
+                count: [2, 4, 6].includes(settings.premise_count) ? settings.premise_count : 6,
                 container: results,
             });
         };
@@ -4189,16 +4344,32 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
         setTimeout(() => premiseModal.addClass('active'), 10);
     }
 
-    /** Rebuild the style list (Explicit and custom styles can change) and the user label. */
+    /** Rebuild the style chips (Explicit and custom styles can change), the count and the cast switch. */
     function refreshPremiseModalOptions() {
-        const select = jQuery('#pw_premise_style');
-        if (!select.length) return;
+        const grid = jQuery('#pw_premise_style_grid');
+        if (!grid.length) return;
         const options = getPremiseStyleOptions();
         const selected = options.some(o => o.id === settings.premise_style) ? settings.premise_style : 'general';
-        select.html(options.map(o =>
-            `<option value="${esc(o.id)}"${o.id === selected ? ' selected' : ''}>${esc(o.name)}</option>`).join(''));
+        grid.html(options.map(o => {
+            const isActive = o.id === selected;
+            const nsfw = PREMISE_STYLES[o.id]?.nsfw ? ' pw_premise_chip_nsfw' : '';
+            return `<button type="button" class="pw_premise_style_chip${nsfw}${isActive ? ' active' : ''}" data-style="${esc(o.id)}" role="radio" aria-checked="${isActive}" title="${esc(o.tooltip)}">
+                        <i class="fa-solid ${esc(o.icon)}"></i><span>${esc(o.name)}</span>
+                    </button>`;
+        }).join(''));
+
+        const count = [2, 4, 6].includes(settings.premise_count) ? settings.premise_count : 6;
+        jQuery('#pw_premise_count_switch .pw_premise_count_btn').each(function () {
+            const isActive = parseInt(jQuery(this).data('count')) === count;
+            jQuery(this).toggleClass('active', isActive).attr('aria-checked', String(isActive));
+        });
+
+        const includeUser = settings.premise_include_user !== false;
+        jQuery('#pw_premise_modal .pw_premise_mode_switch .pw_mode_option').each(function () {
+            jQuery(this).toggleClass('active', (String(jQuery(this).data('include-user')) === '1') === includeUser);
+        });
         const userName = SillyTavern.getContext()?.name1;
-        jQuery('#pw_premise_include_user_label').text(userName ? `Include ${userName}` : 'Include my character');
+        jQuery('#pw_premise_include_user_label').text(userName ? `With ${userName}` : 'With You');
     }
 
     // ============================================================
@@ -4295,7 +4466,7 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
                 ? `<span class="pw_sq_status pw_sq_firing"><i class="fa-solid fa-bolt"></i> Firing now</span>`
                 : `<span class="pw_sq_status"><i class="fa-solid fa-hourglass-half"></i> ~${remaining} msg${remaining !== 1 ? 's' : ''}</span>`;
             return `<li class="pw_sq_item">
-                <span class="pw_sq_cat"><i class="fa-solid ${cat.icon}"></i> ${esc(cat.name)}</span>
+                <span class="pw_sq_cat"><i class="fa-solid ${esc(cat.icon)}"></i> ${esc(cat.name)}</span>
                 ${statusHtml}
                 <button class="pw_sq_remove" data-surprise-index="${i}" title="Cancel this surprise">
                     <i class="fa-solid fa-xmark"></i>
@@ -4622,6 +4793,7 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
         jQuery('#pw_suggestions_count').val(settings.suggestions_count);
         jQuery('#pw_context_depth').val(settings.context_depth);
         jQuery('#pw_suggestion_length').val(settings.suggestion_length);
+        jQuery('#pw_suggestion_pov').val(settings.suggestion_pov || 'third');
         jQuery('#pw_insert_mode').prop('checked', settings.insert_mode);
         jQuery('#pw_show_explicit').prop('checked', settings.show_explicit);
         jQuery('#pw_hide_animated_bar').prop('checked', settings.hide_animated_bar);
@@ -4675,6 +4847,7 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
         jQuery('#pw_sm_suggestions').val(settings.suggestions_count);
         jQuery('#pw_sm_context').val(settings.context_depth);
         jQuery('#pw_sm_suggestion_length').val(settings.suggestion_length);
+        jQuery('#pw_sm_suggestion_pov').val(settings.suggestion_pov || 'third');
         jQuery('.pw_toggle[data-setting="stream_suggestions"]').toggleClass('active', settings.stream_suggestions);
         jQuery('#pw_sm_font_size').val(settings.bar_font_size);
         jQuery('#pw_sm_bar_height').val(settings.bar_height);
@@ -4898,6 +5071,13 @@ Put a line containing only --- between premises. No numbering, markdown, preambl
         // Suggestion length
         jQuery('#pw_suggestion_length').on('change', function () {
             settings.suggestion_length = this.value;
+            saveSettings();
+            syncSettingsToModal();
+        });
+
+        // Suggestion point of view
+        jQuery('#pw_suggestion_pov').on('change', function () {
+            settings.suggestion_pov = this.value;
             saveSettings();
             syncSettingsToModal();
         });
