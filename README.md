@@ -39,22 +39,6 @@ A major overhaul, built on community contributions from **[Cheesedozer](https://
 - Escape closes the top-most Pathweaver popup, Refresh regenerates the popup's own style, warnings use toasts instead of alert boxes, and the settings panel is no longer duplicated on reload.
 - Selected options in Director and Premise stay visible with Windows high-contrast themes.
 
-### ***ver 1.7.0***
-- New: Premise generator (💡 in the bar). Describe a concept in sentences or tags, pick a style, and get up to 6 story premises built on goal, motivation and conflict, with stakes, a central question, and an engine that keeps the story going. Pin one to keep it in the prompt for the whole chat.
-- Premises can leave your character out, for narrator or story-generator characters.
-
-### ***ver 1.5.0***
-- New setting: Reasoning Mode.  Increases max tokens and properly handles thinking tags.
-- Reasoning Mode allows for setting the max output token
-
-### ***ver 1.4.6***
-- Added delay and safeguards for Surprise Me feature to prevent KoboldCPP from crashing
-
-### ***ver 1.4.5***
-- (Mobile) Fixes button menus not working
-- (Mobile) Shifted buttons to the right to fix issues of them disappearing, removed 'Pathweaver' title
-- Fixed issue where settings weren't being saved
-
 ![Version](https://img.shields.io/badge/SillyTavern-v1.12%2B-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![GitHub stars](https://img.shields.io/github/stars/mattjaybe/SillyTavern-Pathweaver?style=social)
