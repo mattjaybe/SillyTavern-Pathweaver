@@ -3688,7 +3688,7 @@ Falling in love is never the goal; romance complicates the goal. Give the charac
 Build each premise on one speculative idea (a technology, discovery, or social order) and explore it through its human consequences. The engine: the idea's consequences spreading or escalating.`,
 
         'slice-of-life': `STYLE: Slice of Life
-Build the premise around an everyday situation that keeps the characters in each other's lives: a shared apartment, a small business, a new job, a neighborhood, a school year, a hobby club. {{char}}'s goal is personal and small-scale (keep the café afloat, settle into a new town, mend a friendship), and the conflict comes from ordinary pressures, habits, and personalities rather than villains or danger. The engine is the routine itself: recurring days, seasons, and small events that keep producing warm, funny, or bittersweet moments.`,
+Build the premise around an everyday situation that keeps the characters in each other's lives: a shared apartment, a small business, a new job, a neighborhood, a school year, a hobby club. {{char}}'s goal is personal and small-scale (keep the café afloat, settle into a new town, mend a friendship), and the conflict comes from ordinary pressures, habits, and personalities rather than villains or danger. The engine is the routine itself: recurring days, seasons, and small events that keep producing warm, funny, or bittersweet moments. Aim for a cozy, gentle tone: the kind of story where a burnt batch of cookies or an awkward conversation is a big moment.`,
 
         thriller: `STYLE: Thriller
 A threat with a deadline. {{char}} is outmatched and missing information the opposition has. The engine: a countdown, a pursuer, or a conspiracy that tightens with every move.`,
@@ -3753,12 +3753,23 @@ Fantastical, anime/hentai-logic erotica is the point of this premise. Embrace he
         return parts.join('\n\n');
     }
 
+    /**
+     * Styles whose premises stay low-key. The standard premise frame asks for
+     * an opposing force, stakes, an escalating engine and a mix of plot-driven
+     * premises, which pulls quiet genres toward villains and mysteries; these
+     * styles get gentler field definitions instead.
+     */
+    const QUIET_PREMISE_STYLES = new Set(['slice-of-life']);
+
     function buildPremiseSystemPrompt(styleGuide, ctx, includeUser, styleId) {
+        const quiet = QUIET_PREMISE_STYLES.has(styleId);
         const cast = includeUser
             ? 'an ongoing roleplay between {{user}} (the user) and {{char}}'
             : 'an ongoing story starring {{char}}, in which the user does not appear as a character';
         const userField = includeUser
-            ? `- Role: who {{user}} is in this situation, and why {{user}} cannot simply walk away. Do not give {{user}} a goal, feelings, or decisions; the user decides those by playing.`
+            ? (quiet
+                ? `- Role: who {{user}} is in this everyday situation, and what keeps {{user}} around (a shared home, a job, a habit, a neighborhood). Do not give {{user}} a goal, feelings, or decisions; the user decides those by playing.`
+                : `- Role: who {{user}} is in this situation, and why {{user}} cannot simply walk away. Do not give {{user}} a goal, feelings, or decisions; the user decides those by playing.`)
             : `- {{user}} is not part of this story. Never mention {{user}}. Invent any other characters the premise needs and give them names.`;
         const secretField = styleId === 'twist'
             ? '\n- Secret: the hidden truth, and who knows it.'
@@ -3768,12 +3779,22 @@ Fantastical, anime/hentai-logic erotica is the point of this premise. Embrace he
 
         const prompt = `You create story premises for ${cast}. The user gives you a concept: a few sentences, a vibe, or a list of tags. Turn it into premises.
 
-A premise is a long-running situation that can sustain many scenes, not a single scene or event. Describe the starting forces and pressures; do not script what happens later, and never reveal how it ends.
+A premise is a long-running situation that can sustain many scenes, not a single scene or event. ${quiet
+        ? 'Describe the everyday situation and the small, ordinary pressures in it'
+        : 'Describe the starting forces and pressures'}; do not script what happens later, and never reveal how it ends.
 
 ${styleGuide.trim()}
 
 EACH PREMISE HAS:
-- Premise: one or two sentences that capture the heart of the story: who, the catalyst, what they want, and what stands in the way.
+${quiet ? `- Premise: one or two sentences that capture the heart of the story: who, the everyday situation that keeps them in each other's lives, and what they would like.
+- Goal: a small, personal thing {{char}} wants (settle in somewhere new, keep a little shop going, finish a project, mend a friendship). Concrete enough that you could tell whether it happened.
+- Motivation: why {{char}} wants it, and why it matters to them personally.
+- Conflict: everyday friction: habits, personalities, small obligations, money or time, or the gap between what {{char}} wants and what they need. Never a villain, a threat, or danger.
+${userField}
+- Stakes: what {{char}} would quietly lose if it doesn't work out: a friendship, a routine, a bit of pride, a small dream. Nothing life-threatening.
+- Question: one gentle question the story keeps returning to, such as whether {{char}} will let this place feel like home. Do not answer it.
+- Engine: the routine itself: recurring days, seasons, regulars, chores, and small events that keep producing warm, funny, or bittersweet moments.
+- Opening: an ordinary day where the first scene starts. No emergency, discovery, or disaster is needed.` : `- Premise: one or two sentences that capture the heart of the story: who, the catalyst, what they want, and what stands in the way.
 - Goal: what {{char}} wants. Concrete enough that you could tell whether it was achieved.
 - Motivation: why {{char}} wants it, and why it matters to them personally.
 - Conflict: what stands in the way: an opposing person or force, or the gap between what {{char}} wants and what they need.
@@ -3781,18 +3802,22 @@ ${userField}
 - Stakes: what is lost if things go wrong.
 - Question: one central dramatic question the story keeps returning to. Do not answer it.
 - Engine: what keeps producing new conflict over many scenes: what the opposition does if nobody acts, a recurring event, a countdown, or rules that keep being tested.
-- Opening: the concrete situation the first scene starts in, and why the story starts now.${secretField}
+- Opening: the concrete situation the first scene starts in, and why the story starts now.`}${secretField}
 
 RULES:
 - Keep everything the concept asks for (setting, tropes, dynamics, tags) and fill the gaps with specific choices. Do not just restate the tags.
 - Keep {{char}} true to their description: personality, abilities, and world. If the concept moves them to a different setting, follow the concept but keep who they are.
-- Set Type to "plot-driven" when the main conflict is an outside antagonist or force, or "character-driven" when it is the gap between what {{char}} wants and what they need (often a false belief they hold). Mix both types across the set.
-- Make the premises clearly different from each other: vary the source of conflict, the stakes, and the setting. Never write the same premise in different clothes.
+${quiet
+        ? `- Keep every premise quiet and grounded: no villains, danger, crimes, mysteries, conspiracies, magic, relics, curses, prophecies, or supernatural events unless the concept explicitly asks for them. If {{char}}'s world is fantastical or dark, show its ordinary side (a day off, a shop, a home), not a quest.
+- Set Type to "character-driven" for every premise.
+- Make the premises clearly different from each other: vary the everyday situation, the source of friction, and the setting. Never write the same premise in different clothes.`
+        : `- Set Type to "plot-driven" when the main conflict is an outside antagonist or force, or "character-driven" when it is the gap between what {{char}} wants and what they need (often a false belief they hold). Mix both types across the set.
+- Make the premises clearly different from each other: vary the source of conflict, the stakes, and the setting. Never write the same premise in different clothes.`}
 - Use plain, specific language. Name important places, groups, and secondary characters.
 
 OUTPUT FORMAT (follow exactly):
 <one emoji> <title in plain text, under 8 words>
-Type: <plot-driven or character-driven>
+Type: ${quiet ? 'character-driven' : '<plot-driven or character-driven>'}
 Premise: <1-2 sentences>
 Goal: <...>
 Motivation: <...>

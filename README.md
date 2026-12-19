@@ -4,6 +4,9 @@
 
 ## 🆕 What's New
 
+### ***ver 2.0.1***
+- **Quieter Slice of Life premises.** The Premise Generator no longer pushes Slice of Life toward villains, mysteries, relics or danger. Its premises are built around everyday friction, small personal stakes and routines, are all character-driven, and start on an ordinary day. Other styles are unchanged.
+
 ### ***ver 2.0.0***
 A major overhaul, built on community contributions from **[Cheesedozer](https://github.com/Cheesedozer)** (PR #15) plus follow-up fixes and new features.
 
